@@ -29,7 +29,9 @@ PatternSidebar::PatternSidebar(float window_width, float window_height, float si
     const std::vector<std::string> font_paths = {
         "/System/Library/Fonts/Supplemental/Arial.ttf",
         "/System/Library/Fonts/Helvetica.ttc",
-        "/System/Library/Fonts/Menlo.ttc"
+        "/System/Library/Fonts/Menlo.ttc",
+        "C:/Windows/Fonts/segoeui.ttf",
+        "C:/Windows/Fonts/arial.ttf"
     };
 
     for (const auto& path : font_paths)
@@ -57,6 +59,12 @@ void PatternSidebar::refresh_patterns(const std::string& directory)
     {
         for (const auto& entry : fs::directory_iterator(directory))
         {
+            std::string filename = entry.path().filename().string();
+            if (filename.empty() || filename[0] == '.')
+            {
+                continue; // 跳过 macOS 在 U 盘生成的 ._ 隐藏文件
+            }
+
             if (entry.is_regular_file() && entry.path().extension() == ".rle")
             {
                 all_patterns.push_back({

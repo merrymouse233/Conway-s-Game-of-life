@@ -1,36 +1,65 @@
-# Conway's Game  of life
-#### Video Demo:  <URL HERE>
-#### Description:A high-performance C++ desktop implementation of Conway's Game of Life using SFML.
+# Conway's Game of Life
 
+#### Video Demo: <URL HERE>
+#### Description: A high-performance C++17 desktop implementation of Conway's Game of Life using SFML 3, capable of simulating a 10,000 × 10,000 grid at 435+ FPS.
 
-My project is based on the classic Conway's Game of Life. 
+---
 
-The SFML window initialization, Makefile configuration, and English documentation polishing were completed with the guidance of an AI assistant (Gemini 4 Neon). However, the core Game of Life iteration logic, 1D memory mapping, and bit-level boundary checks are entirely my own implementation.
+## Overview
 
-**Core Architecture & Optimization**
+My project is a native desktop implementation of John Conway's classic cellular automaton, built from scratch in C++17 with SFML 3 for hardware-accelerated 2D rendering.
 
-Our ultimate goal is to build an engine that accepts a matrix, computes the next generation based on Conway's rules, and outputs the updated state. To achieve this while meeting CS50's requirements and pushing the limits of execution speed, we introduced several extreme optimizations inspired by CSAPP.
+**Academic Honesty & AI Attribution:**  
+The SFML window initialization, batched rendering setup, right-hand pattern browser UI, cross-platform build/packaging scripts, and English documentation polishing were completed with the guidance of an AI assistant (Gemini 4 Neon). However, the core Game of Life simulation engine, 1D memory mapping, bit-level manipulation, dynamic bounding-box logic, and RLE file parser are my own implementation.
 
-**1. Bit-packing for Memory Efficiency**
+---
 
-To drastically reduce memory footprint, we pack 64 cells into a single 64-bit `long long` integer.
+## Key Features
 
-- **Reading state:** We use a bitmask with the bitwise `AND` (`&`) operator to check if a specific cell is alive.
-- **Writing state:** Once the next generation is computed, we use bitwise `OR` (`|`) with a `1` to resurrect a cell, and bitwise `AND` with a negated mask (`& ~mask`) to kill a cell.
+- **Massive 10,000 × 10,000 Universe:** Simulates 100 million cells smoothly in real time with minimal memory overhead.
+- **Interactive Pattern Library & Live Search:** Built-in dark-themed right sidebar that automatically scans the `patterns/` directory for `.rle` files, complete with a real-time search bar, blinking caret, and mouse-wheel scrolling.
+- **Auto-Centered RLE Parsing:** Parses standard Run-Length Encoded (`.rle`) headers (`x` and `y` dimensions) so any selected pattern spawns dead-center in the current camera view.
+- **Native File Import:** Press `I` to open the native OS file dialog (Finder on macOS / Explorer on Windows) to import external `.rle` files directly onto the canvas and archive them into `patterns/`.
+- **Recessed Grid & Viewport Culling:** Renders an inset/recessed tile grid at close zoom levels and culls off-screen geometry using SFML `VertexArray` batching to keep frame times consistently locked at 60 FPS.
 
-Through this bit-level manipulation, a massive 10,000 x 10,000 grid consumes only about 15MB of memory.
+---
 
-**2. 1D Array for Maximum Cache Hit Rate**
+## Controls & Shortcuts
 
-To maximize CPU cache hit rates (spatial locality), we abandoned the traditional 2D matrix structure. Instead, we flatten the grid into a continuous 1-dimensional array. We map 2D coordinates to a 1D index using an elegant and simple formula: `(y * COLS + x)`.
+| Input / Key | Action |
+| :--- | :--- |
+| **Left Click (Hold / Drag)** | Draw live cells directly onto the canvas |
+| **Right Click (Drag)** | Pan the camera across the 10,000 × 10,000 grid |
+| **Mouse Wheel** | Zoom in / out (or scroll the pattern list when hovering over the sidebar) |
+| **Click Sidebar Item** | Spawn the selected `.rle` pattern at the center of the current viewport |
+| **Click Search Bar** | Filter available `.rle` patterns in real time (`Esc` or `Enter` to unfocus) |
+| **`Space`** | Pause / Resume the simulation |
+| **`Right Arrow` (`->`)** | Advance by exactly one generation while paused |
+| **`+` / `-`** | Increase or decrease simulation speed (1 – 60 Generations Per Second) |
+| **`C`** | Clear the entire grid |
+| **`I`** | Import an `.rle` file via the native system file dialog |
+| **`R`** | Hot-reload the `patterns/` directory |
 
-**3. Bitwise Operations to Bypass ALU Bottlenecks**
+---
 
-Hardware division and modulo operations consume excessive CPU clock cycles. To locate a specific cell within our flattened `long long` array, we replaced them entirely with bitwise operations:
+## Core Architecture & Optimization
 
-- **Replacing Division:** Since we pack 64 ($2^6$) cells per integer, we replace `index / 64` with a right bit-shift `index >> 6` to locate the target `long long` block.
-- **Replacing Modulo:** To find the exact bit offset within that block, we replace `index % 64` with a bitwise AND `index & 63`. You can think of `& 63` as a physical filter—it strictly blocks higher bits and only allows remainders less than 64 to pass through.
+Our ultimate goal is to build an engine that accepts a matrix, computes the next generation based on Conway's rules, and outputs the updated state. To achieve this while meeting CS50's requirements and pushing the limits of execution speed, several low-level optimizations inspired by *Computer Systems: A Programmer's Perspective (CSAPP)* were implemented:
 
-**4. Active Bounding Box for CPU Cycle Reduction**
+### 1. Bit-Packing for Memory Efficiency
+To drastically reduce memory footprint, 64 cells are packed into a single 64-bit `long long` integer:
+- **Reading state:** Uses a bitmask with the bitwise `AND` (`&`) operator to check whether a specific cell is alive.
+- **Writing state:** Uses bitwise `OR` (`|`) to set a cell alive in the next generation, and bitwise `AND` with a negated mask (`& ~mask`) to clear it.
 
-Iterating over a 10,000 x 10,000 grid requires 100 million loop cycles per frame. To prevent the CPU from idling on empty space, we implemented an Active Bounding Box (Dirty Rectangles) algorithm. By continuously tracking the minimum and maximum `x` and `y` coordinates of all living cells, the engine dynamically restricts the 3x3 neighbor checks exclusively to the active region (plus a 1-cell expansion for reproduction). This bypasses millions of dead cells, drastically slashing the CPU workload by over 99%.
+Through this bit-level representation, a massive 10,000 × 10,000 grid consumes only **~12.5 MB** of memory (compared to 100 MB+ for a naive byte array).
+
+### 2. Flattened 1D Array for Cache Locality
+To maximize CPU cache hit rates (spatial locality), traditional nested 2D vectors were replaced with a contiguous 1-dimensional `std::vector<long long>`. 2D coordinates `(x, y)` map to a 1D index via `(y * COLS + x)`, paired with double-buffered grid swapping (`std::swap`) to avoid per-frame heap allocations.
+
+### 3. Bitwise Operations to Bypass ALU Bottlenecks
+Hardware integer division and modulo instructions consume significantly more CPU clock cycles than bitwise logic. Locating a cell inside the bit-packed array replaces them entirely:
+- **Replacing Division:** Since each integer packs $64 = 2^6$ cells, `index / 64` is replaced by a right bit-shift `index >> 6` to locate the target 64-bit block.
+- **Replacing Modulo:** Finding the exact bit offset within that block replaces `index % 64` with `index & 63`, acting as a bitmask filter for the lower 6 bits.
+
+### 4. Active Bounding Box for CPU Cycle Reduction
+Iterating over a 10,000 × 10,000 grid requires 100 million checks per generation. To prevent the CPU from idling on empty space, the engine maintains a dynamic Active Bounding Box (`min_x`, `max_x`, `min_y`, `max_y`) around all living cells. Each generation restricts 3 × 3 neighbor evaluations exclusively to the active region (padded by 1 cell for
