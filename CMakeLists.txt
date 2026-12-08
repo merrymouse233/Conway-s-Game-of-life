@@ -21,6 +21,9 @@ endif()
 
 add_executable(ConwayLife WIN32 ${APP_SOURCES})
 target_link_libraries(ConwayLife PRIVATE SFML::Graphics SFML::Window SFML::System)
+if(WIN32)
+    target_link_libraries(ConwayLife PRIVATE SFML::Main)
+endif()
 
 if(MSVC)
     target_compile_options(ConwayLife PRIVATE /O2 /utf-8)
