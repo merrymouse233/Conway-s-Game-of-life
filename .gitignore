@@ -1,24 +1,17 @@
-# macOS & system junk
 .DS_Store
 **/.DS_Store
 ._*
 **/._*
-
-# Compiled binaries & temporary test files
+.vscode/
 life
 bench
 bench.cpp
 test
 *.o
 *.exe
-
-# Local packaging & CI build files (keep repo clean for CS50)
 *.app/
 AppIcon.icns
 icon.png
 package_mac.sh
-CMakeLists.txt
-.github/
 build/
 dist/
-.vscode/
