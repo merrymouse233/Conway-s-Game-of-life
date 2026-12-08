@@ -1,6 +1,6 @@
 # Conway's Game of Life
 
-#### Video Demo: <URL HERE>
+#### Video Demo: <https://youtu.be/UXdzNTv-STQ>
 #### Description: A high-performance C++17 desktop implementation of Conway's Game of Life using SFML 3, capable of simulating a 10,000 × 10,000 grid at 435+ FPS.
 
 ---
@@ -79,7 +79,7 @@ During the early design phase, I originally wanted to implement a **spatial skip
 However, as a relative newcomer to C++ and low-level systems programming, I quickly hit a practical wall: managing dynamic chunk lifecycles, handling cross-boundary bit-shifts at 64-bit word edges, and debugging subtle state-synchronization bugs across sparse blocks proved to be beyond my current technical reach within the project's timeframe.
 
 Rather than forcing an over-engineered design that risked fragile edge-case bugs, I made a deliberate engineering pivot to the **Dynamic Active Bounding Box**:
-- **What it achieves:** It is simple, deterministic, cache-contiguous, and eliminates empty-space overhead for localized patterns (such as oscillators, spaceships, and logic circuits).
+- **What it achieves:** It is simple, deterministic, cache-contiguous, and avoids empty-space overhead for localized patterns (such as oscillators, spaceships, and logic circuits).
 - **Known limitation:** A single global rectangle suffers when patterns spread diagonally across the map—for example, when a Gosper Glider Gun continuously fires gliders toward the corner, stretching the bounding box across thousands of mostly empty cells between the emitter and the escaping gliders. Implementing true chunk-level spatial skipping or 64-bit word-level zero-skipping (`if (word == 0) continue`) remains my primary goal for future iterations.
 
 ---
@@ -117,3 +117,11 @@ make run
 ```
 
 This compiles the source files with `-O3` optimization into the `life` executable and launches the application directly. Make sure to run the binary from the project root so it can locate the `patterns/` directory.
+
+---
+
+## Acknowledgments
+
+- **CS50 Staff & Community:** For the foundational computer science curriculum and project framework that inspired this implementation.
+- **SFML Team:** For the Simple and Fast Multimedia Library (SFML 3) powering the hardware-accelerated 2D rendering.
+- **ConwayLife.com / LifeWiki:** For maintaining the open Run-Length Encoded (`.rle`) pattern archive used to test and showcase complex cellular automata such as the Gosper Glider Gun and Turing Machine.
