@@ -1,0 +1,4 @@
+life
+*.app/
+build/
+dist/
